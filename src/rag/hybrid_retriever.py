@@ -2,13 +2,14 @@ from src.rag.bm25_index import BM25Index
 from src.rag.retriever import search 
 
 class HybridRetriever:
-    def __init__(self, bm25_index_path):
+    def __init__(self, bm25_index_path="data/corpus", db_dir=".chroma"):
         self.bm25 = BM25Index(bm25_index_path)
+        self.db_dir = db_dir
 
     def query(self, text, top_k=5):
         bm25_results = self.bm25.query(text, top_k=top_k)
-        embed_results = search(text, k=top_k)
-        # print(embed_results)
+        embed_results = search(text, k=top_k, db_dir=self.db_dir)
+        # print(embed_results) => [RetrievedChunk(text='...', meta=ChunkMetadata(...), distance=...), RetrievedChunk(...)]
         embed_hits = []
         for c in embed_results:
             score = 1 / (1 + c.distance)  # simple normalization: closer distance → higher score
@@ -22,3 +23,9 @@ class HybridRetriever:
 
         ranked = sorted(combined.items(), key=lambda x: x[1], reverse=True)
         return ranked[:top_k]
+    
+# data/corpus/javascript_patterns.md — 3.27
+# data/corpus/csharp_interview.md — 1.26
+# data/corpus/rag_pipeline.md — 1.20
+# data/corpus/llm_concepts.md — 1.09
+# data/corpus/python_basics.md — 0.64

@@ -1,13 +1,7 @@
 import argparse
 from src.rag.indexer import build_or_update_index
-from src.rag.retriever import search
-from src.rag.prompt import build_prompt
-from src.llm.client import chat
-from src.utils.models import LLMResponse
-from src.utils.clean_json import clean_json_output
-from pydantic import ValidationError
-from src.rag.bm25_index import BM25Index
 from src.rag.hybrid_retriever import HybridRetriever
+from src.rag.reranker import LocalReranker
 
 
 # Command-line arguments
@@ -23,22 +17,20 @@ if args.index:
     build_or_update_index(args.index) # Indexed 104 chunks from 5 files.
 
 if args.query:  
-    # chunks = search(args.query, k=args.k)
-    # msgs = build_prompt(args.query, chunks)
-    # ans = chat(msgs)
-    # try:
-    #     cleaned = clean_json_output(ans)
-    #     response = LLMResponse.model_validate_json(cleaned)
-    #     print(f"Answer:\n{response.answer}\n")
-    #     print("Sources:")
-    #     for i, src in enumerate(response.sources, 1):
-    #         print(f"{i}) {src.source}#chunk-{src.chunk}")
-    # except ValidationError as e:
-    #     print("Could not parse model response as LLMResponse:")
-    #     print(e)
-    
+    hybrid = HybridRetriever()
+    ranked_docs = hybrid.query(args.query, top_k=5)
+    candidates = []
+    for path, score in ranked_docs:
+        with open(path, "r", encoding="utf-8") as f:
+            text = f.read()
+        candidates.append({"text": text, "source": path})
 
-    hybrid = HybridRetriever(bm25_index_path="data/corpus")
-    results = hybrid.query(args.query, top_k=5)
-    for path, score in results:
-        print(f"{path} — {score:.2f}")
+    reranker = LocalReranker()
+    final_chunks = reranker.rerank(args.query, candidates, top_k=3)
+
+    for c in final_chunks:
+        print(f"{c['source']} — {c['rerank_score']:.2f}")
+
+# data/corpus/javascript_patterns.md — -5.51
+# data/corpus/llm_concepts.md — -10.18
+# data/corpus/rag_pipeline.md — -10.28
