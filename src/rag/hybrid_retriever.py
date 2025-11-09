@@ -24,8 +24,8 @@ class HybridRetriever:
         ranked = sorted(combined.items(), key=lambda x: x[1], reverse=True)
         return ranked[:top_k]
     
-# data/corpus/javascript_patterns.md — 3.27
-# data/corpus/csharp_interview.md — 1.26
-# data/corpus/rag_pipeline.md — 1.20
-# data/corpus/llm_concepts.md — 1.09
-# data/corpus/python_basics.md — 0.64
+# [('data/corpus/javascript_patterns.md', 3.2699926087901585), 
+# ('data/corpus/csharp_interview.md', 1.2620038167021237), 
+# ('data/corpus/rag_pipeline.md', 1.2007391729926713), 
+# ('data/corpus/llm_concepts.md', 1.0918252351707327), 
+# ('data/corpus/python_basics.md', 0.6375986819083923)]

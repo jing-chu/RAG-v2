@@ -11,3 +11,4 @@ def search(query, k=5, collection="notes_v1", db_dir=".chroma"):
         for doc, meta, dist in zip(res["documents"][0], res["metadatas"][0], res["distances"][0])
     ]
     return chunks
+

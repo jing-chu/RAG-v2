@@ -2,8 +2,8 @@ from pydantic import BaseModel, Field
 from typing import List
 
 class ChunkMetadata(BaseModel):
-    source: str = Field(..., description="File path of the document")
-    chunk: int = Field(..., ge=0, description="Chunk index within the document")
+    source: str 
+    chunk: int | None = None
 
 class RetrievedChunk(BaseModel):
     text: str
