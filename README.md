@@ -1,48 +1,89 @@
-## Local RAG with Phi-3
+## Hybrid Retrieval & API with Phi-3
 
-A minimal Retrieval-Augmented Generation pipeline built from scratch in Python
+Retrieval-Augmented Generation (RAG) system built in Python using Phi-3 via Ollama, combining BM25 lexical search with embedding-based retrieval and reranking for high-quality, grounded answers.
+The project extends RAG-v1 pipeline by adding hybrid search, reranking, and API serving.
 
 ## Project Structure
 
 ```text
-RAG-v1/
-├── rag_local.py               # CLI entry point
-├── data/
-│   └── corpus/                # Your markdown/text documents
+RAG-v2/
+├── .env                         # Configuration variables (model, paths)
 ├── src/
-│   ├── llm/
-│   │   └── client.py          # Ollama chat wrapper
+│   ├── config.py                # Central config loader
 │   ├── rag/
-│   │   ├── indexer.py         # Build / update Chroma index
-│   │   ├── retriever.py       # Search similar chunks
-│   │   └── prompt.py          # Format LLM prompt
-│   └── utils/
-│       └── chunking.py        # Text splitting utility
-├── tests/
-│   ├── test_chunking.py
-│   ├── test_indexer.py
-│   ├── test_retriever.py
-│   └── test_prompt.py
-├── .env                       # Configuration (model, paths)
-├── .chroma/                   # Local ChromaDB storage
-├── .gitignore
+│   │   ├── bm25_index.py        # BM25 search index
+│   │   ├── hybrid_retriever.py  # Combines BM25 + embeddings
+│   │   ├── reranker.py          # Cross-encoder reranker
+│   │   └── retriever.py         # Embedding-based retriever (Chroma)
+│   ├── service/
+│   │   ├── qa_service.py        # Core RAG pipeline logic
+│   │   └── api.py               # FastAPI endpoint (/query)
+│   ├── llm/
+│   │   └── client.py            # Ollama chat wrapper
+│   └── utils                    
+├── data/
+│   └── corpus/                  # Markdown/text documents
+├── .chroma/                     # Local ChromaDB storage
 └── README.md
 ```
 
 ## Workflow
-### Split Markdown files, embed them, and store in ChromaDB:
+### Index Documents
 
-python rag_local.py --index data/corpus
+python -m src.rag.indexer --index data/corpus
 
-### Query the index and get grounded answers:
+### Run QA Pipeline
 
-python rag_local.py --query "What is an embedding?" --k 3
+python -m src.service.qa_service
 
 ### Example output
 
-An embedding, as described in the notes provided ([1] Embeddings), involves converting text into numerical vectors to capture semantic meaning—similar texts yield similar vector representations [2]. This process facilitates tasks like similarity search where relationships between different pieces of text can be assessed quantitatively.
+ranked: [
+  ('data/corpus/llm_concepts.md', 3.84),
+  ('data/corpus/rag_pipeline.md', 2.10)
+]
+
+Answer:
+An embedding converts text into numerical vectors that capture meaning...
 
 Sources:
 1) data/corpus/llm_concepts.md#chunk-0
-2) data/corpus/rag_pipline.md#chunk-0
-3) data/corpus/llm_concepts.md#chunk-1
+
+## Run FastAPI Server
+### Start the local API
+
+uvicorn src.service.api:app --reload
+
+API will run at http://127.0.0.1:8000
+
+### Example request
+```bash
+curl -X POST http://127.0.0.1:8000/query \
+  -H "Content-Type: application/json" \
+  -d '{"question": "What is the observer pattern?"}'
+```
+
+### Example response
+```json
+{
+  "answer": "The Observer Pattern defines a one-to-many relationship between objects...",
+  "sources": [
+    {"source": "data/corpus/javascript_patterns.md", "chunk": 0}
+  ]
+}
+```
+
+### Example request
+```bash
+curl -X POST http://127.0.0.1:8000/query \
+  -H "Content-Type: application/json" \
+  -d '{"question": "What is PHP?"}'
+```
+
+### Example response
+```json
+{
+  "answer": "Insufficient information in corpus.",
+  "sources": []
+}
+```

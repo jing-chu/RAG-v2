@@ -2,7 +2,11 @@ from src.rag.bm25_index import BM25Index
 from src.rag.retriever import search 
 
 class HybridRetriever:
-    def __init__(self, bm25_index_path="data/corpus", db_dir=".chroma"):
+    
+    def __init__(self, bm25_index_path=None, db_dir=None):
+        from src.config import DATA_DIR, CHROMA_DIR
+        self.bm25_index_path = bm25_index_path or DATA_DIR
+        self.db_dir = db_dir or CHROMA_DIR
         self.bm25 = BM25Index(bm25_index_path)
         self.db_dir = db_dir
 
